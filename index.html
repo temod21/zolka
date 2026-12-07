@@ -273,6 +273,21 @@
     document.getElementById('dialogTitle').textContent=p.name;
     document.getElementById('dialogBody').innerHTML=
       '<p><i>'+esc(s?.botanicalName||'Ukjent art')+'</i></p><p>'+esc(r.reason)+'</p>'+
+      '<div class="section"><h3>Informasjonskort for '+esc(p.name)+'</h3><p>Samle det du finner om akkurat dette planteindividet. Ta vare på kilde og dato, vurder opplysningen kritisk, og noter hva den betyr i praksis.</p>'+
+      '<div id="plantInfoList">'+renderPlantInfo(id)+'</div>'+
+      '<form id="infoForm" class="info-form"><h3>Legg til informasjon</h3>'+
+      '<div class="field"><label for="infoTitle">Overskrift</label><input id="infoTitle" maxlength="140" required placeholder="F.eks. Lysbehov eller vanning om vinteren"></div>'+
+      '<div class="formgrid"><div class="field"><label for="infoCategory">Tema</label><select id="infoCategory"><option value="water">Vanning og fuktighet</option><option value="light">Lys</option><option value="temperature">Temperatur</option><option value="humidity">Luftfuktighet</option><option value="soil">Jord og substrat</option><option value="nutrition">Næring</option><option value="repotting">Ompotting</option><option value="pruning">Beskjæring</option><option value="propagation">Formering</option><option value="pests">Skadedyr og sykdom</option><option value="toxicity">Giftighet og sikkerhet</option><option value="seasonal">Sesong og hvile</option><option value="identity">Identitet og kjennetegn</option><option value="other">Annet</option></select></div>'+
+      '<div class="field"><label for="infoSourceType">Hvor kommer informasjonen fra?</label><select id="infoSourceType"><option value="external">Ekstern kilde</option><option value="observation">Egen observasjon</option><option value="conclusion">Egen konklusjon</option></select></div></div>'+
+      '<div class="field"><label for="infoContent">Informasjon / tekstutdrag</label><textarea id="infoContent" rows="5" maxlength="12000" required placeholder="Lim inn det relevante utdraget. Ta med nok sammenheng til at du forstår hva kilden faktisk sier."></textarea></div>'+
+      '<div class="formgrid"><div class="field"><label for="infoSourceName">Kilde / utgiver</label><input id="infoSourceName" maxlength="180" placeholder="F.eks. botanisk hage, forskningsartikkel, fagbok"></div>'+
+      '<div class="field"><label for="infoSourceUrl">Lenke til originalkilden</label><input id="infoSourceUrl" type="url" maxlength="1000" placeholder="https://…"></div>'+
+      '<div class="field"><label for="infoSourceDate">Publisert eller sist oppdatert</label><input id="infoSourceDate" maxlength="40" placeholder="Dato eller år, hvis kjent"></div></div>'+
+      '<div class="field"><label for="infoAssessment">Din vurdering</label><select id="infoAssessment"><option value="not-reviewed">Ikke vurdert ennå</option><option value="provisional">Foreløpig relevant</option><option value="corroborated">Støttet av flere kilder</option><option value="conflicting">Kildene er uenige</option><option value="rejected">Avvist / ikke brukt</option></select></div>'+
+      '<div class="field"><label for="infoAssessmentNotes">Kritisk vurdering</label><textarea id="infoAssessmentNotes" rows="3" maxlength="4000" placeholder="Hvem står bak kilden? Er den oppdatert? Gjelder rådet denne arten og disse forholdene? Finnes det motstridende funn?"></textarea></div>'+
+      '<div class="field"><label for="infoPlantApplication">Hva betyr dette for akkurat denne planten?</label><textarea id="infoPlantApplication" rows="3" maxlength="3000" placeholder="Din praktiske konklusjon, tilpasset plantens plassering, potte, substrat, årstid og egne observasjoner."></textarea></div>'+
+      '<p class="tiny">Eksterne utdrag bør alltid ha kilde eller lenke. Lagre heller kilden og et relevant utdrag enn å kopiere hele artikler.</p>'+
+      '<button class="primary" type="submit">Lagre på plantekortet</button></form></div>'+
       '<div class="section"><h3>Registrer en fuktkontroll</h3><form id="checkForm">'+
       '<div class="field"><label for="checkResult">Hva fant du?</label><select id="checkResult" required><option value="Vått">Vått</option><option value="Fuktig">Fuktig</option><option value="Nesten tørt">Nesten tørt</option><option value="Tørt">Tørt</option><option value="Sensoravlesning">Sensoravlesning</option></select></div>'+
       '<div class="field"><label for="method">Metode</label><select id="method"><option>Fingertest</option><option>Vekt på potte</option><option>Fuktighetssensor</option><option>Visuell vurdering</option></select></div>'+
@@ -292,6 +307,42 @@
     });
     document.getElementById('plantMode').addEventListener('change',ev=>{
       p.mode=ev.target.value; state.events.push({id:uid(),plantId:id,date:today(),type:'mode-change',note:'Modus endret til '+p.mode});save();render();openPlant(id);
+    });
+    document.getElementById('infoSourceType').addEventListener('change',ev=>{
+      const isExternal=ev.target.value==='external';
+      document.getElementById('infoSourceName').disabled=!isExternal;
+      document.getElementById('infoSourceUrl').disabled=!isExternal;
+      document.getElementById('infoSourceDate').disabled=!isExternal;
+      if(!isExternal){
+        document.getElementById('infoSourceName').value='';
+        document.getElementById('infoSourceUrl').value='';
+        document.getElementById('infoSourceDate').value='';
+      }
+    });
+    document.getElementById('infoForm').addEventListener('submit',ev=>{
+      ev.preventDefault();
+      const sourceType=document.getElementById('infoSourceType').value;
+      const sourceName=document.getElementById('infoSourceName').value.trim();
+      const sourceUrl=document.getElementById('infoSourceUrl').value.trim();
+      if(sourceType==='external'&&!sourceName&&!sourceUrl){
+        toast('Legg inn kilde eller lenke før du lagrer et eksternt utdrag.');
+        return;
+      }
+      if(sourceUrl&&!safeExternalUrl(sourceUrl)){
+        toast('Kildelenken må begynne med https:// eller http://.');
+        return;
+      }
+      const item={
+        id:uid(),plantId:id,title:document.getElementById('infoTitle').value.trim(),
+        category:document.getElementById('infoCategory').value,
+        sourceType,content:document.getElementById('infoContent').value.trim(),
+        sourceName,sourceUrl,sourceDate:document.getElementById('infoSourceDate').value.trim(),
+        assessment:document.getElementById('infoAssessment').value,
+        assessmentNotes:document.getElementById('infoAssessmentNotes').value.trim(),
+        plantApplication:document.getElementById('infoPlantApplication').value.trim(),
+        addedAt:today()
+      };
+      state.plantInfo.push(item);save();render();openPlant(id);toast('Informasjonen er lagret på plantekortet.');
     });
   }
   function closeDialog(){document.getElementById('plantDialog').classList.add('hidden');}
