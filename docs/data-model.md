@@ -1,6 +1,6 @@
 # Datamodell
 
-Zolka skiller mellom seks hovedområder.
+Zolka skiller mellom sju hovedområder.
 
 ## 1. Artskunnskap — `species`
 Generelle fakta og forsiktige stellprofiler for en botanisk art. Dette er ikke en logg for et bestemt individ.
@@ -40,8 +40,21 @@ Eksterne oppslag lagres som referanser, ikke som automatisk bekreftede artsfakta
 
 Et GBIF-navnetreff mot Catalogue of Life eXtended Release (COL XR) er en taksonomisk navnematching. Det er ikke en visuell identifikasjon og ikke dokumentasjon på at et bestemt individ er riktig artsbestemt. Brukerbekreftelse må være en egen handling og skal aldri utledes av at et oppslag er lagret.
 
+## 7. Planteinformasjon — `plantInfo`
+Hvert kort tilhører ett fysisk planteindivid via `plantId`. Kortet lagrer:
+- tema og overskrift
+- tekstutdrag eller informasjon
+- type: ekstern kilde, egen observasjon eller egen konklusjon
+- kilde/utgiver, original URL og publiserings-/oppdateringsdato når relevant
+- vurderingsstatus: ikke vurdert, foreløpig relevant, støttet av flere kilder, motstridende eller avvist
+- kritiske vurderingsnotater
+- praktisk konklusjon for det konkrete planteindividet
+- dato kortet ble lagt inn
+
+Et eksternt utdrag krever kilde eller URL. Egen observasjon og egen konklusjon kan registreres uten ekstern kilde, men merkes separat. Kildetekst og brukerens egen tolkning holdes i separate felt. Kortene følger med i JSON-backup og import validerer at hvert kort peker på et eksisterende planteindivid.
+
 ## Proveniens og datakvalitet
-Hold tre kategorier atskilt: (1) eksterne kildeopplysninger, (2) egne observasjoner/målinger og (3) brukerbekreftede fakta. Ikke overskriv observasjoner med eksterne data. Bevar kilde, dato og original lenke slik at opplysninger kan etterprøves.
+Hold minst tre kategorier atskilt: (1) eksterne kildeopplysninger, (2) egne observasjoner/målinger og (3) brukerens egne vurderinger og praktiske konklusjoner. En opplysning blir ikke bekreftet bare fordi den er lagret. Statusen «støttet av flere kilder» skal brukes først når brukeren faktisk har sammenholdt uavhengige kilder. Ikke overskriv observasjoner med eksterne data. Bevar kilde, dato og original lenke slik at opplysninger kan etterprøves.
 
 ## Anbefalingsprinsipp
 
