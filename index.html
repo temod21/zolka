@@ -167,7 +167,7 @@
     const result=document.getElementById('lookupResult');
     button.disabled=true; status.textContent='Søker i GBIF…'; result.innerHTML='';
     try{
-      const url='https://api.gbif.org/v2/species/match?scientificName='+encodeURIComponent(query)+'&kingdom=Plantae';
+      const url='https://api.gbif.org/v2/species/match?scientificName='+encodeURIComponent(query)+'&kingdom=Plantae&checklistKey=7ddf754f-d193-4cc9-b351-99906754a03b';
       const response=await fetch(url,{headers:{'Accept':'application/json'}});
       if(!response.ok)throw new Error('Kilden svarte med HTTP '+response.status);
       const data=await response.json();
