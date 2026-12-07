@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101815">
+  <meta name="description" content="Zolka — en lokal, forklarbar plantejournal.">
+  <title>Zolka — Botanisk Kontrolltårn</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101815;--panel:#19231e;--panel2:#202d26;--line:#304238;--text:#e7eee9;--muted:#a4b3aa;--green:#8bd5a8;--amber:#efc16f;--red:#e58c7b}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:var(--panel2);color:var(--text)}
+    button.primary{background:var(--green);color:#102017;border-color:var(--green);font-weight:700}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+    .wrap{max-width:1100px;margin:auto;padding:20px}.top{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}
+    h1{font-size:clamp(25px,5vw,38px);margin:0;font-family:Georgia,serif}h2{font-size:21px;margin:0 0 10px}h3{margin:0 0 4px;font-size:17px}
+    p{margin:5px 0;color:var(--muted)}.muted{color:var(--muted)}.tiny{font-size:12px}.actions,.tabs,.chips{display:flex;flex-wrap:wrap;gap:8px}.tabs{margin:18px 0}
+    .tab[aria-selected=true]{border-color:var(--green);color:var(--green)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0}.card,.stat,.section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px}
+    .num{font-size:27px;font-weight:750}.label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+    .status{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 8px;font-size:11px;color:var(--green)}.status.warn{color:var(--amber)}.status.stop{color:var(--red)}
+    .plant{display:flex;flex-direction:column;gap:11px}.plant .bottom{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:auto}
+    .section{margin:14px 0}.field{display:grid;gap:5px;margin:10px 0}.field input,.field select,.field textarea,.search{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+    .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.hidden{display:none!important}
+    .backdrop{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:14px;z-index:10}.dialog{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;width:min(620px,100%);max-height:90vh;overflow:auto}
+    .log{border-top:1px solid var(--line);padding:9px 0}.reason{color:var(--amber)}.empty{padding:22px;text-align:center;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
+    footer{margin:28px 0 10px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:12px}
+    @media(max-width:560px){.wrap{padding:14px}.top .actions{width:100%}.top .actions button{flex:1}.tabs button{flex:1}.plant .bottom{align-items:stretch;flex-direction:column}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><div class="tiny muted">BOTANISK KONTROLLTÅRN · LOKAL FØRSTE VERSJON</div><h1>Zolka</h1><p>Se planten. Sjekk forholdene. Registrer det som faktisk skjedde.</p></div>
+    <div class="actions"><button id="addBtn" class="primary">+ Ny plante</button><button id="exportBtn">Eksporter backup</button></div>
+  </header>
+  <nav class="tabs" aria-label="Hovedmeny">
+    <button class="tab" data-tab="home" aria-selected="true">Oversikt</button>
+    <button class="tab" data-tab="plants" aria-selected="false">Plantesamling</button>
+    <button class="tab" data-tab="history" aria-selected="false">Historikk</button>
+    <button class="tab" data-tab="settings" aria-selected="false">Backup & data</button>
+  </nav>
+  <main>
+    <section id="home">
+      <div class="stats">
+        <div class="stat"><div class="label">Planter</div><div class="num" id="total">0</div></div>
+        <div class="stat"><div class="label">Kontroller å vurdere</div><div class="num" id="due">0</div></div>
+        <div class="stat"><div class="label">Registrerte hendelser</div><div class="num" id="events">0</div></div>
+      </div>
+      <div class="section"><h2>Dagens runde</h2><p>Dette er forslag til kontroller — ikke en automatisk vanningsordre.</p><div id="queue" class="grid"></div></div>
+      <div class="section"><h2>Arbeidsmåten</h2><p>1. Velg en plante. 2. Kjenn på substratet eller les sensoren. 3. Registrer resultatet. 4. Vann bare når observasjonen tilsier det.</p></div>
+    </section>
+    <section id="plants" class="hidden">
+      <div class="section"><h2>Plantesamling</h2><input id="search" class="search" type="search" placeholder="Søk på navn eller art"><div class="chips" style="margin-top:9px"><select id="filterMode" class="search"><option value="all">Alle statuser</option><option value="active">Aktiv</option><option value="dormant">Hvilemodus</option></select></div></div>
+      <div id="plantGrid" class="grid"></div>
+    </section>
+    <section id="history" class="hidden"><div class="section"><h2>Hendelseshistorikk</h2><p>Nyeste registreringer først.</p><div id="historyList"></div></div></section>
+    <section id="settings" class="hidden">
+      <div class="section"><h2>Backup og data</h2><p>Data lagres i denne nettleseren. De flyttes ikke automatisk mellom enheter. Last ned backup jevnlig.</p><div class="actions" style="margin-top:12px"><button id="exportBtn2" class="primary">Last ned JSON-backup</button><label for="importFile"><button type="button" id="importTrigger">Importer JSON</button></label><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></div>
+      <div class="section"><h2>Dataprinsipper</h2><p>En art er ikke det samme som et planteindivid. Plassering, potte, substrat og hendelser blir gradvis egne datatyper. Denne første versjonen holder bevisst modellen liten.</p></div>
+    </section>
+  </main>
+  <footer>Zolka lagrer lokalt i nettleseren. Anbefalinger er veiledende. Ta egne vurderinger ut fra art, årstid og plantens faktiske tilstand.</footer>
+</div>
+
+<div id="plantDialog" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+  <div class="dialog"><div class="actions" style="justify-content:space-between"><h2 id="dialogTitle">Plante</h2><button id="closeDialog" aria-label="Lukk">Lukk</button></div><div id="dialogBody"></div></div>
+</div>
+
+<div id="toast" role="status" aria-live="polite" class="hidden" style="position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--green);color:#102017;padding:10px 16px;border-radius:12px;z-index:30"></div>
+
+<script>
+(() => {
+  'use strict';
+  const KEY = 'zolka_local_v1';
+  const today = () => new Date().toLocaleDateString('sv-SE');
+  const uid = () => 'p-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const daysAgo = date => {
+    if (!date) return null;
+    const a = new Date(date + 'T12:00:00'), b = new Date(today() + 'T12:00:00');
+    return Math.max(0, Math.floor((b-a)/86400000));
+  };
+  const starter = {
+    schemaVersion: 1,
+    species: [
+      {id:'zelkova-serrata', botanicalName:'Zelkova serrata', commonNames:['Japansk alm'], moistureStrategy:'evenly-moist'},
+      {id:'lithops', botanicalName:'Lithops sp.', commonNames:['Levende steiner'], moistureStrategy:'species-specific'}
+    ],
+    environments: [{id:'env-growlight',name:'Vekstlys / stue'}],
+    plants: [
+      {id:'zelkova-01',speciesId:'zelkova-serrata',name:'Zolka',environmentId:'env-growlight',mode:'active',lastCheck:null,notes:'Startdata er eksempel — kontroller og korriger.'},
+      {id:'lithops-01',speciesId:'lithops',name:'Lithops',environmentId:'env-growlight',mode:'dormant',lastCheck:null,notes:'Eksempeldata. Følg artens faktiske sesong og bladsyklus.'}
+    ],
+    events: []
+  };
+  let state = load();
+  function load(){
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return structuredClone(starter);
+      const parsed = JSON.parse(raw);
+      return validate(parsed) ? parsed : structuredClone(starter);
+    } catch { return structuredClone(starter); }
+  }
+  function validate(data){
+    return data && data.schemaVersion === 1 && Array.isArray(data.plants) && Array.isArray(data.species) && Array.isArray(data.events) && Array.isArray(data.environments);
+  }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+  function speciesOf(p){ return state.species.find(s => s.id === p.speciesId); }
+  function recommendation(p){
+    if (p.mode === 'dormant') return {due:false,label:'Hvilemodus',reason:'Planten er manuelt satt i hvilemodus. Kontroller artens behov før eventuell vanning.'};
+    const days = daysAgo(p.lastCheck);
+    if (days === null) return {due:true,label:'Første kontroll',reason:'Ingen fuktkontroll er registrert ennå.'};
+    if (days >= 3) return {due:true,label:'Vurder kontroll',reason:days + ' dager siden siste registrerte kontroll. Sjekk substratet fysisk.'};
+    return {due:false,label:'Nylig kontrollert',reason:'Sist kontrollert for ' + days + ' dager siden.'};
+  }
+  function toast(message){
+    const el=document.getElementById('toast'); el.textContent=message; el.classList.remove('hidden');
+    setTimeout(()=>el.classList.add('hidden'),2300);
+  }
+  function eventCard(e){
+    const p=state.plants.find(x=>x.id===e.plantId);
+    return '<div class="log"><strong>'+esc(p?.name || 'Arkivert plante')+'</strong><div class="tiny muted">'+esc(e.date)+' · '+esc(e.type)+'</div><div>'+esc(e.result || e.note || '')+'</div>'+(e.action?'<div class="tiny">Handling: '+esc(e.action)+'</div>':'')+'</div>';
+  }
+  function plantCard(p){
+    const r=recommendation(p), s=speciesOf(p);
+    return '<article class="card plant"><div><span class="status '+(r.due?'warn':p.mode==='dormant'?'stop':'')+'">'+esc(r.label)+'</span><h3 style="margin-top:9px">'+esc(p.name)+'</h3><p><i>'+esc(s?.botanicalName || 'Ukjent art')+'</i></p><p class="tiny">'+esc(state.environments.find(x=>x.id===p.environmentId)?.name || 'Ukjent miljø')+'</p><p class="tiny">'+esc(r.reason)+'</p></div><div class="bottom"><span class="tiny muted">'+(p.lastCheck?'Kontroll: '+esc(p.lastCheck):'Ingen kontroll ennå')+'</span><button data-open="'+esc(p.id)+'">Åpne plante</button></div></article>';
+  }
+  function render(){
+    const due=state.plants.filter(p=>recommendation(p).due);
+    document.getElementById('total').textContent=state.plants.length;
+    document.getElementById('due').textContent=due.length;
+    document.getElementById('events').textContent=state.events.length;
+    document.getElementById('queue').innerHTML=due.length?due.map(plantCard).join(''):'<div class="empty">Ingen kontroller i kø. Ta en titt på plantene når det passer.</div>';
+    const q=document.getElementById('search').value.toLowerCase();
+    const mode=document.getElementById('filterMode').value;
+    const filtered=state.plants.filter(p=>(!q || (p.name+' '+(speciesOf(p)?.botanicalName||'')).toLowerCase().includes(q))&&(mode==='all'||p.mode===mode));
+    document.getElementById('plantGrid').innerHTML=filtered.length?filtered.map(plantCard).join(''):'<div class="empty">Ingen planter funnet.</div>';
+    document.getElementById('historyList').innerHTML=state.events.length?[...state.events].reverse().map(eventCard).join(''):'<div class="empty">Ingen hendelser registrert ennå.</div>';
+  }
+  function openPlant(id){
+    const p=state.plants.find(x=>x.id===id); if(!p)return;
+    const r=recommendation(p), s=speciesOf(p);
+    document.getElementById('dialogTitle').textContent=p.name;
+    document.getElementById('dialogBody').innerHTML=
+      '<p><i>'+esc(s?.botanicalName||'Ukjent art')+'</i></p><p>'+esc(r.reason)+'</p>'+
+      '<div class="section"><h3>Registrer en fuktkontroll</h3><form id="checkForm">'+
+      '<div class="field"><label for="checkResult">Hva fant du?</label><select id="checkResult" required><option value="Vått">Vått</option><option value="Fuktig">Fuktig</option><option value="Nesten tørt">Nesten tørt</option><option value="Tørt">Tørt</option><option value="Sensoravlesning">Sensoravlesning</option></select></div>'+
+      '<div class="field"><label for="method">Metode</label><select id="method"><option>Fingertest</option><option>Vekt på potte</option><option>Fuktighetssensor</option><option>Visuell vurdering</option></select></div>'+
+      '<div class="field"><label for="action">Hva gjorde du?</label><select id="action"><option>Ingen handling</option><option>Vannet</option><option>Dusjet</option><option>Undersøkte nærmere</option><option>Flyttet planten</option></select></div>'+
+      '<div class="field"><label for="amount">Vannmengde i ml (valgfritt)</label><input type="number" id="amount" min="0" max="10000" placeholder="F.eks. 120"></div>'+
+      '<div class="field"><label for="note">Notat (valgfritt)</label><textarea id="note" rows="2" placeholder="Hva la du merke til?"></textarea></div>'+
+      '<button class="primary" type="submit">Lagre kontroll</button></form></div>'+
+      '<div class="section"><h3>Modus</h3><p class="tiny">Velg hvilemodus bare når det faktisk passer for arten og forholdene.</p><select id="plantMode"><option value="active" '+(p.mode==='active'?'selected':'')+'>Aktiv / følg med</option><option value="dormant" '+(p.mode==='dormant'?'selected':'')+'>Hvilemodus</option></select></div>'+
+      '<div class="section"><h3>Siste hendelser</h3>'+state.events.filter(e=>e.plantId===id).slice(-5).reverse().map(eventCard).join('')+'</div>';
+    document.getElementById('plantDialog').classList.remove('hidden');
+    document.getElementById('checkForm').addEventListener('submit',ev=>{
+      ev.preventDefault();
+      const action=document.getElementById('action').value;
+      const entry={id:uid(),plantId:id,date:today(),type:'moisture-check',result:document.getElementById('checkResult').value,method:document.getElementById('method').value,action,amountMl:document.getElementById('amount').value?Number(document.getElementById('amount').value):null,note:document.getElementById('note').value.trim()};
+      state.events.push(entry); p.lastCheck=today();
+      save(); closeDialog(); render(); toast('Kontrollen er lagret.');
+    });
+    document.getElementById('plantMode').addEventListener('change',ev=>{
+      p.mode=ev.target.value; state.events.push({id:uid(),plantId:id,date:today(),type:'mode-change',note:'Modus endret til '+p.mode});save();render();openPlant(id);
+    });
+  }
+  function closeDialog(){document.getElementById('plantDialog').classList.add('hidden');}
+  function addPlant(){
+    document.getElementById('dialogTitle').textContent='Registrer ny plante';
+    document.getElementById('dialogBody').innerHTML=
+      '<form id="addForm"><div class="field"><label for="newName">Kallenavn / navn</label><input id="newName" required maxlength="80" placeholder="F.eks. Monsteraen"></div>'+
+      '<div class="field"><label for="newBotanical">Botanisk navn</label><input id="newBotanical" required maxlength="100" placeholder="Monstera deliciosa"></div>'+
+      '<div class="field"><label for="newZone">Plassering</label><input id="newZone" maxlength="100" value="Uplassert"></div>'+
+      '<button class="primary">Lagre plante</button></form>';
+    document.getElementById('plantDialog').classList.remove('hidden');
+    document.getElementById('addForm').addEventListener('submit',ev=>{
+      ev.preventDefault();
+      const botanical=document.getElementById('newBotanical').value.trim();
+      let s=state.species.find(x=>x.botanicalName.toLowerCase()===botanical.toLowerCase());
+      if(!s){s={id:'species-'+uid(),botanicalName:botanical,commonNames:[],moistureStrategy:'unknown'};state.species.push(s);}
+      const envName=document.getElementById('newZone').value.trim()||'Uplassert';
+      let env=state.environments.find(x=>x.name.toLowerCase()===envName.toLowerCase());
+      if(!env){env={id:'env-'+uid(),name:envName};state.environments.push(env);}
+      state.plants.push({id:uid(),speciesId:s.id,name:document.getElementById('newName').value.trim(),environmentId:env.id,mode:'active',lastCheck:null,notes:''});
+      save();closeDialog();render();toast('Planten ble lagt til.');
+    });
+  }
+  function exportData(){
+    const payload={schemaVersion:1,exportedAt:new Date().toISOString(),data:state};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='zolka-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('Backup lastet ned.');
+  }
+  async function importData(file){
+    try{
+      const parsed=JSON.parse(await file.text());
+      const candidate=parsed.data || parsed;
+      if(!validate(candidate))throw new Error('Ugyldig fil eller ukjent skjemaversjon.');
+      const refs=new Set(candidate.species.map(s=>s.id));
+      if(candidate.plants.some(p=>!refs.has(p.speciesId)))throw new Error('En plante peker på en art som mangler.');
+      if(!Array.isArray(candidate.environments)||candidate.plants.some(p=>p.environmentId&&!candidate.environments.some(e=>e.id===p.environmentId)))throw new Error('En plante peker på et miljø som mangler.');
+      if(!confirm('Importere backup? Nåværende lokale data blir erstattet. Last ned en backup først dersom du vil beholde dem.'))return;
+      state=candidate;save();render();toast('Backup importert.');
+    }catch(e){toast('Import feilet: '+e.message);}
+  }
+  document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b===btn)));
+    ['home','plants','history','settings'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==btn.dataset.tab));
+  }));
+  document.addEventListener('click',ev=>{const b=ev.target.closest('[data-open]');if(b)openPlant(b.dataset.open);});
+  document.getElementById('addBtn').addEventListener('click',addPlant);
+  document.getElementById('closeDialog').addEventListener('click',closeDialog);
+  document.getElementById('plantDialog').addEventListener('click',ev=>{if(ev.target.id==='plantDialog')closeDialog();});
+  document.getElementById('exportBtn').addEventListener('click',exportData);
+  document.getElementById('exportBtn2').addEventListener('click',exportData);
+  document.getElementById('importTrigger').addEventListener('click',()=>document.getElementById('importFile').click());
+  document.getElementById('importFile').addEventListener('change',ev=>{if(ev.target.files[0])importData(ev.target.files[0]);ev.target.value='';});
+  document.getElementById('search').addEventListener('input',render);
+  document.getElementById('filterMode').addEventListener('change',render);
+  document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeDialog();});
+  render();
+})();
+</script>
+</body>
+</html>
