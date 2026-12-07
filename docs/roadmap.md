@@ -26,8 +26,13 @@
 ## Fase 4 — Ekstern kunnskap uten identitetsjag
 - [x] Første eksterne navneoppslag via GBIF
 - [x] Lagre kildehenvisninger separat fra artsfakta og observasjoner
-- [ ] Knytte et lagret kildeoppslag til et bestemt planteindivid eller en artsprofil
-- [ ] Sammenstille flere kilder med dato, lisens og kildeattribusjon
+- [x] Knytte et GBIF-navneoppslag til et bestemt planteindivid
+- [x] Individuelle informasjonskort med innlimt tekst, kilde/URL, dato, kritisk vurdering og praktisk konklusjon
+- [x] Skille eksterne kilder fra egne observasjoner og egne konklusjoner
+- [x] Markere uvurderte og motstridende opplysninger tydelig
+- [ ] Knytte et lagret generelt kildeoppslag til en artsprofil
+- [ ] Sammenstille og sammenligne flere kilder side ved side med dato, lisens og kildeattribusjon
+- [ ] Utvikle en enkel, tydelig vurderingsmal for autoritet, dokumentasjon, aktualitet, artsrelevans og overførbarhet til brukerens dyrkingsforhold
 - [ ] Legge til relevante fagkilder for stell, skadegjørere og dyrkingsforhold
 - [ ] Vise tydelig hva som er hentet, observert og brukerbekreftet
 
