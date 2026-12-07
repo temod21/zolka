@@ -1,6 +1,6 @@
 # Datamodell
 
-Zolka skiller mellom fem hovedområder.
+Zolka skiller mellom seks hovedområder.
 
 ## 1. Artskunnskap — `species`
 Generelle fakta og forsiktige stellprofiler for en botanisk art. Dette er ikke en logg for et bestemt individ.
@@ -38,7 +38,7 @@ Eksterne oppslag lagres som referanser, ikke som automatisk bekreftede artsfakta
 - taksonomisk rang/status når kilden tilbyr det
 - dato for lagring eller uthenting
 
-Et GBIF-navnetreff er en taksonomisk navnematching. Det er ikke en visuell identifikasjon og ikke dokumentasjon på at et bestemt individ er riktig artsbestemt. Brukerbekreftelse må være en egen handling og skal aldri utledes av at et oppslag er lagret.
+Et GBIF-navnetreff mot Catalogue of Life eXtended Release (COL XR) er en taksonomisk navnematching. Det er ikke en visuell identifikasjon og ikke dokumentasjon på at et bestemt individ er riktig artsbestemt. Brukerbekreftelse må være en egen handling og skal aldri utledes av at et oppslag er lagret.
 
 ## Proveniens og datakvalitet
 Hold tre kategorier atskilt: (1) eksterne kildeopplysninger, (2) egne observasjoner/målinger og (3) brukerbekreftede fakta. Ikke overskriv observasjoner med eksterne data. Bevar kilde, dato og original lenke slik at opplysninger kan etterprøves.
