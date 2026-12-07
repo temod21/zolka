@@ -181,7 +181,7 @@
         (item.assessmentNotes?'<div><strong>Kritisk vurdering</strong><p>'+esc(item.assessmentNotes)+'</p></div>':'')+
         (item.plantApplication?'<div><strong>Betydning for denne planten</strong><p>'+esc(item.plantApplication)+'</p></div>':'')+
         (url?'<div class="source-meta"><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Åpne originalkilde</a></div>':'')+
-        '<div class="card-actions"><button type="button" data-delete-info="'+esc(item.id)+'" data-plant-id="'+esc(plantId)+'">Slett kort</button></div></article>';
+        '<div class="card-actions"><button type="button" data-edit-info="'+esc(item.id)+'" data-plant-id="'+esc(plantId)+'">Rediger</button><button type="button" data-delete-info="'+esc(item.id)+'" data-plant-id="'+esc(plantId)+'">Slett kort</button></div></article>';
     }).join('');
   }
   function renderLookupPlantOptions(){
@@ -287,13 +287,14 @@
   }
   function openPlant(id){
     const p=state.plants.find(x=>x.id===id); if(!p)return;
+    const editingInfo=(state.plantInfo||[]).find(x=>x.id===window.zolkaEditingInfoId&&x.plantId===id)||null;
     const r=recommendation(p), s=speciesOf(p);
     document.getElementById('dialogTitle').textContent=p.name;
     document.getElementById('dialogBody').innerHTML=
       '<p><i>'+esc(s?.botanicalName||'Ukjent art')+'</i></p><p>'+esc(r.reason)+'</p>'+
       '<div class="section"><h3>Informasjonskort for '+esc(p.name)+'</h3><p>Samle det du finner om akkurat dette planteindividet. Ta vare på kilde og dato, vurder opplysningen kritisk, og noter hva den betyr i praksis.</p>'+
       '<div id="plantInfoList">'+renderPlantInfo(id)+'</div>'+
-      '<form id="infoForm" class="info-form"><h3>Legg til informasjon</h3>'+
+      '<form id="infoForm" class="info-form"><h3>'+(editingInfo?'Rediger informasjonskort':'Legg til informasjon')+'</h3>'+
       '<div class="field"><label for="infoTitle">Overskrift</label><input id="infoTitle" maxlength="140" required placeholder="F.eks. Lysbehov eller vanning om vinteren"></div>'+
       '<div class="formgrid"><div class="field"><label for="infoCategory">Tema</label><select id="infoCategory"><option value="water">Vanning og fuktighet</option><option value="light">Lys</option><option value="temperature">Temperatur</option><option value="humidity">Luftfuktighet</option><option value="soil">Jord og substrat</option><option value="nutrition">Næring</option><option value="repotting">Ompotting</option><option value="pruning">Beskjæring</option><option value="propagation">Formering</option><option value="pests">Skadedyr og sykdom</option><option value="toxicity">Giftighet og sikkerhet</option><option value="seasonal">Sesong og hvile</option><option value="identity">Identitet og kjennetegn</option><option value="other">Annet</option></select></div>'+
       '<div class="field"><label for="infoSourceType">Hvor kommer informasjonen fra?</label><select id="infoSourceType"><option value="external">Ekstern kilde</option><option value="observation">Egen observasjon</option><option value="conclusion">Egen konklusjon</option></select></div></div>'+
@@ -305,7 +306,7 @@
       '<div class="field"><label for="infoAssessmentNotes">Kritisk vurdering</label><textarea id="infoAssessmentNotes" rows="3" maxlength="4000" placeholder="Hvem står bak kilden? Er den oppdatert? Gjelder rådet denne arten og disse forholdene? Finnes det motstridende funn?"></textarea></div>'+
       '<div class="field"><label for="infoPlantApplication">Hva betyr dette for akkurat denne planten?</label><textarea id="infoPlantApplication" rows="3" maxlength="3000" placeholder="Din praktiske konklusjon, tilpasset plantens plassering, potte, substrat, årstid og egne observasjoner."></textarea></div>'+
       '<p class="tiny">Eksterne utdrag bør alltid ha kilde eller lenke. Lagre heller kilden og et relevant utdrag enn å kopiere hele artikler.</p>'+
-      '<button class="primary" type="submit">Lagre på plantekortet</button></form></div>'+
+      '<button class="primary" type="submit">'+(editingInfo?'Oppdater informasjonskort':'Lagre på plantekortet')+'</button>'+(editingInfo?'<button type="button" id="cancelInfoEdit">Avbryt redigering</button>':'')+'</form></div>'+
       '<div class="section"><h3>Registrer en fuktkontroll</h3><form id="checkForm">'+
       '<div class="field"><label for="checkResult">Hva fant du?</label><select id="checkResult" required><option value="Vått">Vått</option><option value="Fuktig">Fuktig</option><option value="Nesten tørt">Nesten tørt</option><option value="Tørt">Tørt</option><option value="Sensoravlesning">Sensoravlesning</option></select></div>'+
       '<div class="field"><label for="method">Metode</label><select id="method"><option>Fingertest</option><option>Vekt på potte</option><option>Fuktighetssensor</option><option>Visuell vurdering</option></select></div>'+
@@ -316,6 +317,25 @@
       '<div class="section"><h3>Modus</h3><p class="tiny">Velg hvilemodus bare når det faktisk passer for arten og forholdene.</p><select id="plantMode"><option value="active" '+(p.mode==='active'?'selected':'')+'>Aktiv / følg med</option><option value="dormant" '+(p.mode==='dormant'?'selected':'')+'>Hvilemodus</option></select></div>'+
       '<div class="section"><h3>Siste hendelser</h3>'+state.events.filter(e=>e.plantId===id).slice(-5).reverse().map(eventCard).join('')+'</div>';
     document.getElementById('plantDialog').classList.remove('hidden');
+    if(editingInfo){
+      document.getElementById('infoTitle').value=editingInfo.title||'';
+      document.getElementById('infoCategory').value=editingInfo.category||'other';
+      document.getElementById('infoSourceType').value=editingInfo.sourceType||'external';
+      document.getElementById('infoContent').value=editingInfo.content||'';
+      document.getElementById('infoSourceName').value=editingInfo.sourceName||'';
+      document.getElementById('infoSourceUrl').value=editingInfo.sourceUrl||'';
+      document.getElementById('infoSourceDate').value=editingInfo.sourceDate||'';
+      document.getElementById('infoAssessment').value=editingInfo.assessment||'not-reviewed';
+      document.getElementById('infoAssessmentNotes').value=editingInfo.assessmentNotes||'';
+      document.getElementById('infoPlantApplication').value=editingInfo.plantApplication||'';
+      const isExternal=editingInfo.sourceType==='external';
+      document.getElementById('infoSourceName').disabled=!isExternal;
+      document.getElementById('infoSourceUrl').disabled=!isExternal;
+      document.getElementById('infoSourceDate').disabled=!isExternal;
+      document.getElementById('cancelInfoEdit').addEventListener('click',()=>{
+        window.zolkaEditingInfoId=null;openPlant(id);
+      });
+    }
     document.getElementById('checkForm').addEventListener('submit',ev=>{
       ev.preventDefault();
       const action=document.getElementById('action').value;
@@ -351,16 +371,20 @@
         return;
       }
       const item={
-        id:uid(),plantId:id,title:document.getElementById('infoTitle').value.trim(),
+        id:editingInfo?editingInfo.id:uid(),plantId:id,title:document.getElementById('infoTitle').value.trim(),
         category:document.getElementById('infoCategory').value,
         sourceType,content:document.getElementById('infoContent').value.trim(),
         sourceName,sourceUrl,sourceDate:document.getElementById('infoSourceDate').value.trim(),
         assessment:document.getElementById('infoAssessment').value,
         assessmentNotes:document.getElementById('infoAssessmentNotes').value.trim(),
         plantApplication:document.getElementById('infoPlantApplication').value.trim(),
-        addedAt:today()
+        addedAt:editingInfo?.addedAt||today(),updatedAt:editingInfo?today():null
       };
-      state.plantInfo.push(item);save();render();openPlant(id);toast('Informasjonen er lagret på plantekortet.');
+      if(editingInfo){
+        state.plantInfo=state.plantInfo.map(existing=>existing.id===editingInfo.id?item:existing);
+        window.zolkaEditingInfoId=null;
+      }else state.plantInfo.push(item);
+      save();render();openPlant(id);toast(editingInfo?'Informasjonskortet er oppdatert.':'Informasjonen er lagret på plantekortet.');
     });
   }
   function closeDialog(){document.getElementById('plantDialog').classList.add('hidden');}
@@ -412,11 +436,18 @@
   document.addEventListener('click',ev=>{
     const open=ev.target.closest('[data-open]');
     if(open){openPlant(open.dataset.open);return;}
+    const edit=ev.target.closest('[data-edit-info]');
+    if(edit){
+      window.zolkaEditingInfoId=edit.dataset.editInfo;
+      openPlant(edit.dataset.plantId);
+      return;
+    }
     const del=ev.target.closest('[data-delete-info]');
     if(del){
       const infoId=del.dataset.deleteInfo,plantId=del.dataset.plantId;
       if(confirm('Slette dette informasjonskortet?')){
         state.plantInfo=state.plantInfo.filter(x=>x.id!==infoId);
+        if(window.zolkaEditingInfoId===infoId)window.zolkaEditingInfoId=null;
         save();openPlant(plantId);toast('Informasjonskortet er slettet.');
       }
     }
