@@ -30,6 +30,19 @@ Oppskrift er ikke det samme som den faktiske blandingen som ble brukt. Batchen k
 ## 5. Hendelser — `events`
 Append-only historikk: fuktkontroll, vanning, ompotting, flytting, beskjæring og observasjon. Korrigeringer skal registreres som nye hendelser i stedet for å slette historikken.
 
+## 6. Eksterne kildeoppslag — `research`
+Eksterne oppslag lagres som referanser, ikke som automatisk bekreftede artsfakta. Et oppslag bør bevare:
+- kilde og original URL
+- søketekst og hentet navn
+- trefftype og eventuell matchscore
+- taksonomisk rang/status når kilden tilbyr det
+- dato for lagring eller uthenting
+
+Et GBIF-navnetreff er en taksonomisk navnematching. Det er ikke en visuell identifikasjon og ikke dokumentasjon på at et bestemt individ er riktig artsbestemt. Brukerbekreftelse må være en egen handling og skal aldri utledes av at et oppslag er lagret.
+
+## Proveniens og datakvalitet
+Hold tre kategorier atskilt: (1) eksterne kildeopplysninger, (2) egne observasjoner/målinger og (3) brukerbekreftede fakta. Ikke overskriv observasjoner med eksterne data. Bevar kilde, dato og original lenke slik at opplysninger kan etterprøves.
+
 ## Anbefalingsprinsipp
 
 Beregninger er signaler for når en plante bør kontrolleres, ikke ordre om å vanne. Vis alltid årsak og datagrunnlag. Ikke gi falsk presisjon fra vilkårlige potte- eller substratfaktorer.
