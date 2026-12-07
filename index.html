@@ -37,6 +37,7 @@
     <button class="tab" data-tab="home" aria-selected="true">Oversikt</button>
     <button class="tab" data-tab="plants" aria-selected="false">Plantesamling</button>
     <button class="tab" data-tab="history" aria-selected="false">Historikk</button>
+    <button class="tab" data-tab="knowledge" aria-selected="false">Kunnskap</button>
     <button class="tab" data-tab="settings" aria-selected="false">Backup & data</button>
   </nav>
   <main>
@@ -54,6 +55,30 @@
       <div id="plantGrid" class="grid"></div>
     </section>
     <section id="history" class="hidden"><div class="section"><h2>Hendelseshistorikk</h2><p>Nyeste registreringer først.</p><div id="historyList"></div></div></section>
+    <section id="knowledge" class="hidden">
+      <div class="section">
+        <h2>Eksternt kunnskapsoppslag</h2>
+        <p>Zolka henter botaniske navne- og taksonomidata fra GBIF. Dette er et oppslag, ikke en automatisk identifikasjon eller en bekreftelse på at opplysningene gjelder planten din.</p>
+        <form id="lookupForm">
+          <div class="field"><label for="lookupQuery">Søk etter botanisk navn</label><input id="lookupQuery" class="search" type="search" maxlength="160" placeholder="F.eks. Monstera deliciosa" required></div>
+          <button class="primary" id="lookupButton" type="submit">Søk i eksterne kilder</button>
+        </form>
+        <div id="lookupStatus" class="tiny muted" role="status" aria-live="polite" style="margin-top:10px"></div>
+        <div id="lookupResult" style="margin-top:12px"></div>
+      </div>
+      <div class="section">
+        <h2>Lagrede kildeoppslag</h2>
+        <p>Lagrede treff blir liggende som eksterne referanser. De blir ikke automatisk skrevet inn som bekreftede artsfakta.</p>
+        <div id="savedResearch"></div>
+      </div>
+      <div class="section">
+        <h2>Kildeprinsipper</h2>
+        <p><strong>Ekstern kilde:</strong> data hentet fra en navngitt kilde.</p>
+        <p><strong>Egen observasjon:</strong> det du selv har sett eller målt.</p>
+        <p><strong>Bekreftet opplysning:</strong> informasjon du aktivt har kontrollert og valgt å knytte til planten.</p>
+        <p>GBIF er første integrasjon. Flere kilder kan legges til senere bak samme oppslagsgrensesnitt, uten å gjøre Zolka til en ren identifikasjonsapp.</p>
+      </div>
+    </section>
     <section id="settings" class="hidden">
       <div class="section"><h2>Backup og data</h2><p>Data lagres i denne nettleseren. De flyttes ikke automatisk mellom enheter. Last ned backup jevnlig.</p><div class="actions" style="margin-top:12px"><button id="exportBtn2" class="primary">Last ned JSON-backup</button><label for="importFile"><button type="button" id="importTrigger">Importer JSON</button></label><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></div>
       <div class="section"><h2>Dataprinsipper</h2><p>En art er ikke det samme som et planteindivid. Plassering, potte, substrat og hendelser blir gradvis egne datatyper. Denne første versjonen holder bevisst modellen liten.</p></div>
@@ -91,7 +116,8 @@
       {id:'zelkova-01',speciesId:'zelkova-serrata',name:'Zolka',environmentId:'env-growlight',mode:'active',lastCheck:null,notes:'Startdata er eksempel — kontroller og korriger.'},
       {id:'lithops-01',speciesId:'lithops',name:'Lithops',environmentId:'env-growlight',mode:'dormant',lastCheck:null,notes:'Eksempeldata. Følg artens faktiske sesong og bladsyklus.'}
     ],
-    events: []
+    events: [],
+    research: []
   };
   let state = load();
   function load(){
@@ -125,6 +151,47 @@
   function plantCard(p){
     const r=recommendation(p), s=speciesOf(p);
     return '<article class="card plant"><div><span class="status '+(r.due?'warn':p.mode==='dormant'?'stop':'')+'">'+esc(r.label)+'</span><h3 style="margin-top:9px">'+esc(p.name)+'</h3><p><i>'+esc(s?.botanicalName || 'Ukjent art')+'</i></p><p class="tiny">'+esc(state.environments.find(x=>x.id===p.environmentId)?.name || 'Ukjent miljø')+'</p><p class="tiny">'+esc(r.reason)+'</p></div><div class="bottom"><span class="tiny muted">'+(p.lastCheck?'Kontroll: '+esc(p.lastCheck):'Ingen kontroll ennå')+'</span><button data-open="'+esc(p.id)+'">Åpne plante</button></div></article>';
+  }
+  function renderSavedResearch(){
+    const items=Array.isArray(state.research)?[...state.research].reverse():[];
+    document.getElementById('savedResearch').innerHTML=items.length?items.map(item=>
+      '<div class="log"><strong>'+esc(item.scientificName)+'</strong><div class="tiny muted">GBIF · lagret '+esc(item.savedAt)+'</div><div class="tiny">Rang: '+esc(item.rank||'Ukjent')+' · Status: '+esc(item.taxonomicStatus||'Ukjent')+'</div><a href="'+esc(item.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Åpne originalkilde</a></div>'
+    ).join(''):'<div class="empty">Ingen eksterne oppslag er lagret ennå.</div>';
+  }
+  async function lookupTaxon(ev){
+    ev.preventDefault();
+    const query=document.getElementById('lookupQuery').value.trim();
+    if(!query)return;
+    const button=document.getElementById('lookupButton');
+    const status=document.getElementById('lookupStatus');
+    const result=document.getElementById('lookupResult');
+    button.disabled=true; status.textContent='Søker i GBIF…'; result.innerHTML='';
+    try{
+      const url='https://api.gbif.org/v1/species/match?name='+encodeURIComponent(query)+'&verbose=true';
+      const response=await fetch(url,{headers:{'Accept':'application/json'}});
+      if(!response.ok)throw new Error('Kilden svarte med HTTP '+response.status);
+      const data=await response.json();
+      if(!data||!data.scientificName||data.matchType==='NONE'){
+        result.innerHTML='<div class="empty">Fant ikke et sikkert navnetreff. Prøv et botanisk navn eller kontroller stavemåten.</div>';
+        status.textContent='Oppslag fullført.';
+        return;
+      }
+      const key=data.acceptedUsageKey||data.usageKey;
+      const sourceUrl=key?'https://www.gbif.org/species/'+encodeURIComponent(key):'https://www.gbif.org/';
+      const item={scientificName:data.scientificName,canonicalName:data.canonicalName||data.scientificName,rank:data.rank||'',taxonomicStatus:data.taxonomicStatus||'',confidence:Number(data.confidence??0),matchType:data.matchType||'',sourceUrl,source:'GBIF',queriedName:query};
+      window.zolkaLookup=item;
+      result.innerHTML='<div class="card"><span class="status '+(item.confidence>=90?'':'warn')+'">GBIF-treff · '+esc(item.confidence)+' % samsvar</span><h3 style="margin-top:9px">'+esc(item.scientificName)+'</h3><p>Rang: '+esc(item.rank||'Ikke oppgitt')+' · Taksonomisk status: '+esc(item.taxonomicStatus||'Ikke oppgitt')+'</p><p class="tiny">Trefftype: '+esc(item.matchType||'Ikke oppgitt')+'. Treffprosent er GBIFs navnematching, ikke sikkerhet for visuell identifikasjon.</p><div class="actions" style="margin-top:12px"><a href="'+esc(sourceUrl)+'" target="_blank" rel="noopener noreferrer">Åpne GBIF-kilde</a><button id="saveLookup" class="primary" type="button">Lagre som kildeoppslag</button></div></div>';
+      document.getElementById('saveLookup').addEventListener('click',()=>{
+        if(!Array.isArray(state.research))state.research=[];
+        if(!state.research.some(x=>x.sourceUrl===item.sourceUrl&&x.queriedName===item.queriedName)){
+          state.research.push({...item,id:uid(),savedAt:today()});save();renderSavedResearch();toast('Kildeoppslaget er lagret.');
+        }else toast('Dette oppslaget er allerede lagret.');
+      });
+      status.textContent='Oppslag fullført. Kontroller alltid originalkilden.';
+    }catch(error){
+      status.textContent='Kunne ikke hente data. Kontroller nettforbindelsen og prøv igjen.';
+      result.innerHTML='<div class="empty">'+esc(error.message)+'</div>';
+    }finally{button.disabled=false;}
   }
   function render(){
     const due=state.plants.filter(p=>recommendation(p).due);
@@ -206,10 +273,11 @@
   }
   document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
     document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b===btn)));
-    ['home','plants','history','settings'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==btn.dataset.tab));
+    ['home','plants','history','knowledge','settings'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==btn.dataset.tab));
   }));
   document.addEventListener('click',ev=>{const b=ev.target.closest('[data-open]');if(b)openPlant(b.dataset.open);});
   document.getElementById('addBtn').addEventListener('click',addPlant);
+  document.getElementById('lookupForm').addEventListener('submit',lookupTaxon);
   document.getElementById('closeDialog').addEventListener('click',closeDialog);
   document.getElementById('plantDialog').addEventListener('click',ev=>{if(ev.target.id==='plantDialog')closeDialog();});
   document.getElementById('exportBtn').addEventListener('click',exportData);
@@ -220,6 +288,7 @@
   document.getElementById('filterMode').addEventListener('change',render);
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeDialog();});
   render();
+  renderSavedResearch();
 })();
 </script>
 </body>
