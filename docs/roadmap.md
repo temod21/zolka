@@ -23,7 +23,15 @@
 - [ ] Lære uttørkingsmønstre fra egne målinger
 - [ ] Observasjonsperiode etter ompotting og flytting
 
-## Fase 4 — Senere, bare ved behov
+## Fase 4 — Ekstern kunnskap uten identitetsjag
+- [x] Første eksterne navneoppslag via GBIF
+- [x] Lagre kildehenvisninger separat fra artsfakta og observasjoner
+- [ ] Knytte et lagret kildeoppslag til et bestemt planteindivid eller en artsprofil
+- [ ] Sammenstille flere kilder med dato, lisens og kildeattribusjon
+- [ ] Legge til relevante fagkilder for stell, skadegjørere og dyrkingsforhold
+- [ ] Vise tydelig hva som er hentet, observert og brukerbekreftet
+
+## Fase 5 — Senere, bare ved behov
 - [ ] IndexedDB for større mengder data og bilder
 - [ ] Synkronisering mellom enheter
 - [ ] Sensorintegrasjon
