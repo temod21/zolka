@@ -244,9 +244,27 @@
       result.innerHTML='<div class="card"><span class="status '+(item.confidence>=90?'':'warn')+'">GBIF-treff · '+esc(item.confidence)+' % samsvar</span><h3 style="margin-top:9px">'+esc(item.scientificName)+'</h3><p>Rang: '+esc(item.rank||'Ikke oppgitt')+' · Taksonomisk status: '+esc(item.taxonomicStatus||'Ikke oppgitt')+'</p><p class="tiny">Trefftype: '+esc(item.matchType||'Ikke oppgitt')+'. Treffprosent er GBIFs navnematching, ikke sikkerhet for visuell identifikasjon.</p><div class="actions" style="margin-top:12px"><a href="'+esc(sourceUrl)+'" target="_blank" rel="noopener noreferrer">Åpne GBIF-kilde</a><button id="saveLookup" class="primary" type="button">Lagre som kildeoppslag</button></div></div>';
       document.getElementById('saveLookup').addEventListener('click',()=>{
         if(!Array.isArray(state.research))state.research=[];
-        if(!state.research.some(x=>x.sourceUrl===item.sourceUrl&&x.queriedName===item.queriedName)){
-          state.research.push({...item,id:uid(),savedAt:today()});save();renderSavedResearch();toast('Kildeoppslaget er lagret.');
-        }else toast('Dette oppslaget er allerede lagret.');
+        if(!Array.isArray(state.plantInfo))state.plantInfo=[];
+        const plantId=document.getElementById('lookupPlant').value;
+        const alreadySaved=state.research.some(x=>x.sourceUrl===item.sourceUrl&&x.queriedName===item.queriedName&&(x.plantId||'')===plantId);
+        if(!alreadySaved){
+          state.research.push({...item,id:uid(),plantId:plantId||null,savedAt:today()});
+          if(plantId){
+            const plant=state.plants.find(p=>p.id===plantId);
+            state.plantInfo.push({
+              id:uid(),plantId,title:'Botanisk navneoppslag: '+item.scientificName,
+              category:'identity',sourceType:'external',
+              content:'GBIF fant dette taksonomiske navnetreffet for søket "'+query+'". Rang: '+(item.rank||'ikke oppgitt')+'. Status: '+(item.taxonomicStatus||'ikke oppgitt')+'. Treffgrad: '+item.confidence+' %. Dette er navnematching, ikke visuell identifikasjon eller endelig artsbekreftelse.',
+              sourceName:'GBIF / Catalogue of Life eXtended Release',sourceUrl:item.sourceUrl,
+              sourceDate:'',assessment:'not-reviewed',
+              assessmentNotes:'Kontroller at dette navnet faktisk gjelder '+(plant?.name||'planten')+'. Navnematching alene bekrefter ikke identiteten.',
+              plantApplication:'',addedAt:today()
+            });
+          }
+          save();renderSavedResearch();render();
+          if(plantId){openPlant(plantId);toast('Kildeoppslaget er knyttet til plantekortet.');}
+          else toast('Kildeoppslaget er lagret.');
+        }else toast('Dette oppslaget er allerede lagret for dette valget.');
       });
       status.textContent='Oppslag fullført. Kontroller alltid originalkilden.';
     }catch(error){
@@ -380,15 +398,29 @@
       const refs=new Set(candidate.species.map(s=>s.id));
       if(candidate.plants.some(p=>!refs.has(p.speciesId)))throw new Error('En plante peker på en art som mangler.');
       if(!Array.isArray(candidate.environments)||candidate.plants.some(p=>p.environmentId&&!candidate.environments.some(e=>e.id===p.environmentId)))throw new Error('En plante peker på et miljø som mangler.');
+      if(!Array.isArray(candidate.plantInfo))candidate.plantInfo=[];
+      if(!Array.isArray(candidate.research))candidate.research=[];
+      if(candidate.plantInfo.some(item=>!candidate.plants.some(p=>p.id===item.plantId)))throw new Error('Et informasjonskort peker på en plante som mangler.');
       if(!confirm('Importere backup? Nåværende lokale data blir erstattet. Last ned en backup først dersom du vil beholde dem.'))return;
-      state=candidate;save();render();toast('Backup importert.');
+      state=candidate;save();render();renderSavedResearch();toast('Backup importert.');
     }catch(e){toast('Import feilet: '+e.message);}
   }
   document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
     document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b===btn)));
     ['home','plants','history','knowledge','settings'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==btn.dataset.tab));
   }));
-  document.addEventListener('click',ev=>{const b=ev.target.closest('[data-open]');if(b)openPlant(b.dataset.open);});
+  document.addEventListener('click',ev=>{
+    const open=ev.target.closest('[data-open]');
+    if(open){openPlant(open.dataset.open);return;}
+    const del=ev.target.closest('[data-delete-info]');
+    if(del){
+      const infoId=del.dataset.deleteInfo,plantId=del.dataset.plantId;
+      if(confirm('Slette dette informasjonskortet?')){
+        state.plantInfo=state.plantInfo.filter(x=>x.id!==infoId);
+        save();openPlant(plantId);toast('Informasjonskortet er slettet.');
+      }
+    }
+  });
   document.getElementById('addBtn').addEventListener('click',addPlant);
   document.getElementById('lookupForm').addEventListener('submit',lookupTaxon);
   document.getElementById('closeDialog').addEventListener('click',closeDialog);
