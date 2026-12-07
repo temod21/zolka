@@ -32,7 +32,7 @@ Se `docs/data-model.md` og `docs/roadmap.md`.
 
 ## Eksterne kilder
 
-Kunnskapsfanen kan slå opp botaniske navn i GBIFs åpne API. Oppslag lagres som kildehenvisninger med søketekst, treffinformasjon, dato og lenke til originalkilden. GBIFs navnematching er ikke visuell identifikasjon og bekrefter ikke at en art er riktig bestemt for et bestemt planteindivid. Eksterne fakta skal holdes adskilt fra egne observasjoner og brukerbekreftede opplysninger.
+Kunnskapsfanen kan slå opp botaniske navn i GBIFs åpne API, med matching mot Catalogue of Life eXtended Release (COL XR). Oppslag lagres som kildehenvisninger med søketekst, treffinformasjon, dato og lenke til originalkilden. GBIFs navnematching er ikke visuell identifikasjon og bekrefter ikke at en art er riktig bestemt for et bestemt planteindivid. Eksterne fakta skal holdes adskilt fra egne observasjoner og brukerbekreftede opplysninger.
 
 ## Personvern og sikkerhetskopi
 
